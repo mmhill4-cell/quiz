@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Let's build your site — a quick quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  :root{
+    --cream:#FAF6EE;
+    --paper:#FFFFFC;
+    --ink:#2B2730;
+    --ink-soft: rgba(43,39,48,0.62);
+    --ink-faint: rgba(43,39,48,0.30);
+    --line: rgba(43,39,48,0.16);
+    --rose:#8C2043;
+    --ochre:#6B3A8C;
+    --sage:#9B5E87;
+    --periwinkle:#7B6EB5;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--cream);
+    font-family:'JetBrains Mono', monospace;
+    color:var(--ink);
+    min-height:100vh;
+    position:relative;
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    background-image: radial-gradient(rgba(43,39,48,0.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{
+    position:relative;
+    z-index:1;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:40px 18px;
+  }
+  .card{
+    width:100%;
+    max-width:560px;
+    background:var(--paper);
+    border:1.5px solid var(--ink);
+    border-radius:18px;
+    box-shadow:0 18px 48px rgba(43,39,48,0.10);
+    padding:44px 42px 34px;
+    position:relative;
+  }
+  @media (max-width:480px){
+    .card{padding:30px 22px 24px;}
+  }
+  .mark{
+    position:absolute;
+    font-size:15px;
+    color:var(--ink-faint);
+    user-select:none;
+    animation:twinkle 5s ease-in-out infinite;
+  }
+  .mark1{top:16px; right:22px; animation-delay:0s;}
+  .mark2{bottom:14px; left:20px; font-size:11px; animation-delay:1.5s;}
+  @keyframes twinkle{
+    0%,100%{opacity:.35; transform:scale(1);}
+    50%{opacity:.9; transform:scale(1.15);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .mark{animation:none;}
+    *{transition:none !important;}
+  }
+  .progress{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    margin-bottom:34px;
+  }
+  .stitch{
+    flex:1;
+    height:1px;
+    background:var(--line);
+    position:relative;
+  }
+  .stitch::after{
+    content:"";
+    position:absolute;
+    top:50%; left:50%;
+    width:6px; height:6px;
+    border-radius:50%;
+    background:transparent;
+    border:1px solid var(--ink-faint);
+    transform:translate(-50%,-50%);
+    transition:background .2s ease, border-color .2s ease;
+  }
+  .stitch.done::after{background:var(--section-color, var(--rose)); border-color:var(--section-color, var(--rose));}
+  .stitch.current::after{border-color:var(--section-color, var(--rose)); width:8px; height:8px;}
+  .eyebrow{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--section-color, var(--rose));
+    font-weight:600;
+    margin-bottom:12px;
+  }
+  h1,h2{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:600;
+    font-style:italic;
+    line-height:1.22;
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+  h1{font-size:clamp(24px,5vw,30px);}
+  h2{font-size:clamp(19px,4.4vw,23px);}
+  p.sub{font-size:13.5px; line-height:1.7; color:var(--ink-soft); margin:0 0 26px; font-style:normal;}
+  .screen{display:none;}
+  .screen.active{display:block; animation:pop .4s ease;}
+  @keyframes pop{
+    from{opacity:0; transform:translateY(8px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .choices{display:flex; flex-direction:column; gap:9px; margin-bottom:9px;}
+  .choice{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    text-align:left;
+    padding:13px 16px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:transparent;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    font-weight:400;
+    color:var(--ink);
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .choice:hover{border-color:var(--section-color, var(--rose)); background:rgba(43,39,48,0.02);}
+  .choice:active{transform:scale(0.995);}
+  .choice .tick{opacity:0; font-size:13px; color:var(--section-color, var(--rose)); transition:opacity .15s ease;}
+  .choice.selected{
+    border-color:var(--section-color, var(--rose));
+    background: color-mix(in srgb, var(--section-color, var(--rose)) 10%, transparent);
+    font-weight:500;
+  }
+  .choice.selected .tick{opacity:1;}
+  .other-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px 16px;
+    border:1px dashed var(--line);
+    border-radius:11px;
+    margin-top:2px;
+    transition:border-color .15s ease;
+  }
+  .other-row:focus-within{border-color:var(--section-color, var(--rose));}
+  .other-row .other-label{font-size:12px; color:var(--ink-faint); white-space:nowrap; font-style:italic;}
+  .other-row input{border:none; background:transparent; padding:2px 0; font-size:14px; margin:0;}
+  .other-row input:focus{outline:none;}
+  textarea, input[type="text"], input[type="email"], input[type="date"]{
+    width:100%;
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    padding:13px 15px;
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:transparent;
+    color:var(--ink);
+    resize:vertical;
+    margin-bottom:6px;
+  }
+  textarea::placeholder, input::placeholder{color:var(--ink-faint); font-style:italic;}
+  textarea:focus, input:focus{outline:none; border-color:var(--section-color, var(--rose));}
+
+  /* color picker */
+  .color-group{display:flex; gap:18px; margin:6px 0 16px; flex-wrap:wrap;}
+  .swatch-item{display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .swatch-item input[type="color"]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:52px; height:52px;
+    border-radius:50%;
+    border:1.5px solid var(--ink);
+    padding:0;
+    cursor:pointer;
+    background:none;
+  }
+  .swatch-item input[type="color"]::-webkit-color-swatch-wrapper{padding:0; border-radius:50%;}
+  .swatch-item input[type="color"]::-webkit-color-swatch{border:none; border-radius:50%;}
+  .swatch-item .swatch-label{font-size:11px; color:var(--ink-soft); letter-spacing:.04em;}
+  .swatch-item .swatch-hex{font-size:11px; color:var(--ink-faint);}
+  .unsure-row{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 16px;
+    border:1px dashed var(--line);
+    border-radius:11px;
+    margin-bottom:14px;
+    font-size:13px;
+    color:var(--ink-soft);
+  }
+  .unsure-row input[type="checkbox"]{accent-color:var(--ochre); width:15px; height:15px; cursor:pointer;}
+
+  .nav{display:flex; justify-content:space-between; align-items:center; margin-top:30px; gap:10px;}
+  button{font-family:'JetBrains Mono', monospace; font-weight:500; font-size:14px; cursor:pointer; transition:transform .12s ease, opacity .12s ease, background .12s ease;}
+  .btn-primary{background:var(--ink); color:var(--cream); border:1px solid var(--ink); border-radius:9px; padding:12px 22px;}
+  .btn-primary:hover{transform:translateY(-1px); background:#000;}
+  .btn-primary:disabled{opacity:.35; cursor:not-allowed; transform:none;}
+  .btn-ghost{background:transparent; color:var(--ink-soft); border:none; padding:12px 6px; font-style:italic;}
+  .btn-ghost:hover{color:var(--ink);}
+  .back-link{display:inline-block; margin-bottom:16px; padding:0;}
+  .intro-badge{
+    display:inline-block; font-size:11px; letter-spacing:.1em; color:var(--ink-faint);
+    border:1px solid var(--line); border-radius:100px; padding:5px 13px; margin-bottom:20px; font-style:italic;
+  }
+  .start-btn{width:100%; padding:15px; font-size:14.5px;}
+
+  /* recap / edit */
+  .recap-list{border-top:1px solid var(--line); margin-bottom:22px;}
+  .recap-row{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:14px;
+    padding:12px 0; border-bottom:1px solid var(--line);
+  }
+  .recap-text{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .recap-label{font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--ochre); font-weight:600;}
+  .recap-value{font-size:13px; color:var(--ink); line-height:1.5; word-break:break-word;}
+  .recap-edit{
+    flex-shrink:0; background:transparent; border:none; color:var(--ink-faint);
+    font-size:12px; font-style:italic; text-decoration:underline; padding:2px 0;
+  }
+  .recap-edit:hover{color:var(--rose);}
+
+  .summary-box{
+    background:var(--cream); border:1px solid var(--line); border-radius:12px; padding:20px;
+    font-family:'JetBrains Mono', monospace; font-size:12px; line-height:1.85; white-space:pre-wrap;
+    max-height:220px; overflow-y:auto; margin-bottom:20px;
+  }
+  .result-actions{display:flex; gap:10px; flex-wrap:wrap;}
+  .status-msg{font-size:12.5px; font-weight:500; margin-top:10px; display:none; font-style:italic;}
+  .status-msg.show{display:block;}
+  .status-ok{color:var(--sage);}
+  .status-warn{color:var(--ochre);}
+
+  .results-photo{
+    width:180px; height:180px;
+    object-fit:cover;
+    border-radius:14px;
+    display:block;
+    margin-bottom:15px;
+  }
+
+  /* splash */
+  .screen[data-screen="splash"].active{
+    display:flex;
+    position:fixed;
+    inset:0;
+    z-index:10;
+    align-items:flex-end;
+    justify-content:flex-end;
+    padding:48px;
+    animation:none;
+  }
+  .splash-bg{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    z-index:0;
+  }
+  .splash-cta{
+    position:relative;
+    z-index:1;
+    text-align:right;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:16px;
+  }
+  .splash-cta h1{
+    color:#000;
+    text-shadow:none;
+    margin:0;
+  }
+  .splash-start{
+    font-size:22px;
+    padding:18px 38px;
+    border-radius:12px;
+  }
+  @media(max-width:480px){
+    .screen[data-screen="splash"].active{padding:28px;}
+    .splash-start{font-size:18px; padding:14px 26px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="card" id="card">
+    <span class="mark mark1">✦</span>
+    <span class="mark mark2">·</span>
+
+    <div class="progress" id="progress"></div>
+
+    <!-- SPLASH -->
+    <div class="screen active" data-screen="splash">
+      <img src="ham.jpeg" alt="" class="splash-bg">
+      <div class="splash-cta">
+        <h1>oh so you want a website?</h1>
+        <button class="btn-primary splash-start" onclick="goTo(1)">start →</button>
+      </div>
+    </div>
+
+    <!-- INTRO -->
+    <div class="screen" data-screen="intro">
+      <span class="intro-badge">a few minutes · nothing here is required</span>
+      <h1>hey diva! <br>Let's design your portfolio.</h1>
+      <p class="sub">A few quick questions so I can get started on your website. Skip anything that doesn't apply to you, and don't overthink your answers too much! we can always change things later.</p>
+      <button class="btn-primary start-btn" onclick="goTo(2)">begin →</button>
+    </div>
+
+    <!-- Q: basics -->
+    <div class="screen" data-screen="q" data-key="basics">
+      <div class="eyebrow" style="--section-color:var(--rose)">the basics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>What should I call you — and what do you do?</h2>
+      <p class="sub">Your name or brand/artist name, and a short summary on your work, linkedin style babyyy!</p>
+      <input type="text" id="q_bizname" placeholder="name">
+      <textarea id="q_bizdesc" rows="2" placeholder="e.g. I'm a designer specializing in web and mobile interfaces."></textarea>
+    </div>
+
+    <!-- Q: logo -->
+    <div class="screen" data-screen="q" data-key="logo">
+      <div class="eyebrow" style="--section-color:var(--rose)">the basics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Do you already have a logo?</h2>
+      <div class="choices" id="q_logo" data-type="single" data-color="var(--rose)">
+        <button class="choice"><span>yes, I have one ready</span><span class="tick">✓</span></button>
+        <button class="choice"><span>I have one, but it needs to be redesigned</span><span class="tick">✓</span></button>
+        <button class="choice"><span>no — I need one designed</span><span class="tick">✓</span></button>
+        <button class="choice"><span>no — and I don't want one</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--rose)"><span class="other-label">other —</span><input type="text" placeholder="something else"></div>
+    </div>
+
+    <!-- Q: domain -->
+    <div class="screen" data-screen="q" data-key="domain">
+      <div class="eyebrow" style="--section-color:var(--rose)">the basics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Do you want a custom web address?</h2>
+      <p class="sub">Totally optional, and easy to sort out later if you'd rather not think about it now.</p>
+      <div class="choices" id="q_domain" data-type="single" data-color="var(--rose)">
+        <button class="choice"><span>yes, I already own one</span><span class="tick">✓</span></button>
+        <button class="choice"><span>yes, help me pick one</span><span class="tick">✓</span></button>
+        <button class="choice"><span>not needed right now</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--rose)"><span class="other-label">other —</span><input type="text" placeholder="something else"></div>
+    </div>
+
+    <!-- Q: audience -->
+    <div class="screen" data-screen="q" data-key="audience">
+      <div class="eyebrow" style="--section-color:var(--rose)">the basics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Who's your target audience?</h2>
+      <p class="sub">Who's looking at this, who is this for?</p>
+      <textarea id="q_audience" rows="3" placeholder="e.g. art directors that skateboard looking for freelance illustrators "></textarea>
+    </div>
+
+    <!-- Q: vibe -->
+    <div class="screen" data-screen="q" data-key="vibe">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Any style you're drawn to?</h2>
+      <p class="sub">here are a few ideas to spark something no presh. Pick as many as fit, or skip straight to describing it in other, give me your weirdest niche it seriously helps</p>
+      <div class="choices" id="q_vibe" data-type="multi" data-color="var(--ochre)">
+        <button class="choice"><span>minimalist & clean</span><span class="tick">✓</span></button>
+        <button class="choice"><span>bold & colorful</span><span class="tick">✓</span></button>
+        <button class="choice"><span>elegant & chic</span><span class="tick">✓</span></button>
+        <button class="choice"><span>playful & fun</span><span class="tick">✓</span></button>
+        <button class="choice"><span>edgy & modern</span><span class="tick">✓</span></button>
+        <button class="choice"><span>warm & organic</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--ochre)"><span class="other-label">other —</span><input type="text" placeholder="2000's vampire girl finds myspace"></div>
+    </div>
+
+    <!-- Q: words -->
+    <div class="screen" data-screen="q" data-key="words">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>What feels like your work? essentially just keywords so i can really get the vibe.</h2>
+      <p class="sub">Pick as many as fit — it can be hard to decide so you can skip if you feel none define your work.</p>
+      <div class="choices" id="q_words" data-type="multi" data-color="var(--ochre)">
+        <button class="choice"><span>calm</span><span class="tick">✓</span></button>
+        <button class="choice"><span>energetic/bold</span><span class="tick">✓</span></button>
+        <button class="choice"><span>sophisticated/chic</span><span class="tick">✓</span></button>
+        <button class="choice"><span>earthy</span><span class="tick">✓</span></button>
+        <button class="choice"><span>funky & playful</span><span class="tick">✓</span></button>
+        <button class="choice"><span>cool & artsy fartsy</span><span class="tick">✓</span></button>
+        <button class="choice"><span>modern</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--ochre)"><span class="other-label">other —</span><input type="text" placeholder="something else"></div>
+    </div>
+
+    <!-- Q: colors -->
+    <div class="screen" data-screen="q" data-key="colors">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>What colors are you thinking?</h2>
+      <p class="sub">Tap a swatch to open the picker - this is just a starting point we can add more colors or change them up as we go!</p>
+      <div class="color-group">
+        <div class="swatch-item">
+          <input type="color" id="q_color1" value="#c98a8f" oninput="updateHex('q_color1','hex1')">
+          <span class="swatch-label">primary</span>
+          <span class="swatch-hex" id="hex1">#c98a8f</span>
+        </div>
+        <div class="swatch-item">
+          <input type="color" id="q_color2" value="#b98f4e" oninput="updateHex('q_color2','hex2')">
+          <span class="swatch-label">secondary</span>
+          <span class="swatch-hex" id="hex2">#b98f4e</span>
+        </div>
+        <div class="swatch-item">
+          <input type="color" id="q_color3" value="#7f86bd" oninput="updateHex('q_color3','hex3')">
+          <span class="swatch-label">accent</span>
+          <span class="swatch-hex" id="hex3">#7f86bd</span>
+        </div>
+      </div>
+      <label class="unsure-row"><input type="checkbox" id="q_color_unsure"> honestly not sure — you pick</label>
+      <textarea id="q_color_note" rows="2" placeholder="optional — describe the mood instead, e.g. moody & dark, or soft pastels"></textarea>
+    </div>
+
+    <!-- Q: typography -->
+    <div class="screen" data-screen="q" data-key="typography">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>What kind of typography feels right?</h2>
+      <p class="sub">Type will be partially decided by the rest of the vibe but I want to know what you are interested in</p>
+      <div class="choices" id="q_typography" data-type="single" data-color="var(--ochre)">
+        <button class="choice"><span>clean & sans-serif</span><span class="tick">✓</span></button>
+        <button class="choice"><span>classic cute serif</span><span class="tick">✓</span></button>
+        <button class="choice"><span>bold, display type</span><span class="tick">✓</span></button>
+        <button class="choice"><span>handwritten & personal</span><span class="tick">✓</span></button>
+        <button class="choice"><span>not sure — surprise me</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--ochre)"><span class="other-label">other —</span><input type="text" placeholder="feel free to add specific font names too!"></div>
+    </div>
+
+    <!-- Q: motion -->
+    <div class="screen" data-screen="q" data-key="motion">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Any interest in animation or motion?</h2>
+      <p class="sub"> i mean like JS animations or hover effects again, something we can figure out later</p>
+      <div class="choices" id="q_motion" data-type="single" data-color="var(--ochre)">
+        <button class="choice"><span>subtle touches here and there</span><span class="tick">✓</span></button>
+        <button class="choice"><span>bold — lots of movement</span><span class="tick">✓</span></button>
+        <button class="choice"><span>none — keep it simple & fast</span><span class="tick">✓</span></button>
+        <button class="choice"><span>not sure — lets twerk on it</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--ochre)"><span class="other-label">other —</span><input type="text" placeholder="any specific ideas?"></div>
+    </div>
+
+    <!-- Q: inspo like -->
+    <div class="screen" data-screen="q" data-key="inspoLike">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Any sites you love the look of?</h2>
+      <p class="sub">Drop links or names — other portfolios, brands, games, anything.</p>
+      <textarea id="q_inspo_like" rows="3" placeholder="e.g. peepeepoopoo.com — love how stinky it is"></textarea>
+    </div>
+
+    <!-- Q: inspo avoid -->
+    <div class="screen" data-screen="q" data-key="inspoAvoid">
+      <div class="eyebrow" style="--section-color:var(--ochre)">the look</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>And what should it not look like?</h2>
+      <p class="sub">This saves us both a lot of time. Be brutal.</p>
+      <textarea id="q_inspo_avoid" rows="3" placeholder="e.g. nothing too corporate, no generic template feel"></textarea>
+    </div>
+
+    <!-- Q: platform -->
+    <div class="screen" data-screen="q" data-key="platform">
+      <div class="eyebrow" style="--section-color:var(--sage)">what it needs</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Is there a specific platform you want this built on?</h2>
+      <p class="sub">Or is it up to me?</p>
+      <div class="choices" id="q_platform" data-type="single" data-color="var(--sage)">
+        <button class="choice"><span>up to you — whatever you think is best</span><span class="tick">✓</span></button>
+        <button class="choice"><span>ReadyMag</span><span class="tick">✓</span></button>
+        <button class="choice"><span>Squarespace</span><span class="tick">✓</span></button>
+        <button class="choice"><span>Cargo</span><span class="tick">✓</span></button>
+        <button class="choice"><span>custom code</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--sage)"><span class="other-label">other —</span><input type="text" placeholder="other suggestions or recommendations?"></div>
+    </div>
+
+    <!-- Q: layout -->
+    <div class="screen" data-screen="q" data-key="layout">
+      <div class="eyebrow" style="--section-color:var(--sage)">what it needs</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>One long scrolling page, or separate pages linked together?</h2>
+      <div class="choices" id="q_layout" data-type="single" data-color="var(--sage)">
+        <button class="choice"><span>one long scrolling page</span><span class="tick">✓</span></button>
+        <button class="choice"><span>a few separate pages</span><span class="tick">✓</span></button>
+        <button class="choice"><span>not sure — up to you</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--sage)"><span class="other-label">other —</span><input type="text" placeholder="something else"></div>
+    </div>
+
+    <!-- Q: about -->
+    <div class="screen" data-screen="q" data-key="about">
+      <div class="eyebrow" style="--section-color:var(--sage)">what it needs</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Do you have an About Me ready?</h2>
+      <p class="sub">Bio, background, whatever tells people who you are.</p>
+      <div class="choices" id="q_about" data-type="single" data-color="var(--sage)">
+        <button class="choice"><span>yes, it's ready to send over</span><span class="tick">✓</span></button>
+        <button class="choice"><span>not yet — need help writing it</span><span class="tick">✓</span></button>
+        <button class="choice"><span>I don't want an About Me page</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--sage)"><span class="other-label">other —</span><input type="text" placeholder="you can also upload ur about me here"></div>
+    </div>
+
+    <!-- Q: content -->
+    <div class="screen" data-screen="q" data-key="content">
+      <div class="eyebrow" style="--section-color:var(--sage)">what it needs</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>How's your work looking, ready to upload?</h2>
+      <p class="sub">I will ask for a zip/drive folder once your ready but its helpfull to know where you are at. you can also upload a drive link in other if ur already prepped</p>
+      <div class="choices" id="q_content" data-type="single" data-color="var(--sage)">
+        <button class="choice"><span>all ready to go</span><span class="tick">✓</span></button>
+        <button class="choice"><span>some pieces ready, still curating the rest</span><span class="tick">✓</span></button>
+        <button class="choice"><span>need help selecting & writing about it</span><span class="tick">✓</span></button>
+      </div>
+      <div class="other-row" data-color="var(--sage)"><span class="other-label">other —</span><input type="text" placeholder="its complicated? </3 ?"></div>
+    </div>
+
+    <!-- Q: timeline -->
+    <div class="screen" data-screen="q" data-key="timeline">
+      <div class="eyebrow" style="--section-color:var(--periwinkle)">logistics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Is there a specific date you'll need this by?</h2>
+      <p class="sub">No worries if not — flexible is fine.</p>
+      <input type="date" id="q_deadline">
+      <div class="other-row" data-color="var(--periwinkle)"><span class="other-label">or —</span><input type="text" id="q_deadline_note" placeholder="no specific date, just flexible"></div>
+    </div>
+
+    <!-- Q: extra -->
+    <div class="screen" data-screen="q" data-key="extra">
+      <div class="eyebrow" style="--section-color:var(--periwinkle)">logistics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Anything else on your mind?</h2>
+      <p class="sub">Fears, must-haves, deal breakers, a weird idea you're not sure about ;) — im open minded #nojudgementzone.</p>
+      <textarea id="q_extra" rows="4" placeholder="this is a safe space"></textarea>
+    </div>
+
+    <!-- Q: contact -->
+    <div class="screen" data-screen="q" data-key="contact">
+      <div class="eyebrow" style="--section-color:var(--periwinkle)">logistics</div>
+      <button class="btn-ghost back-link" onclick="goBack()">← back</button>
+      <h2>Last thing — how do I reach you? like ik i have ur number but lets put all the stuff ill need to put on ur contact page</h2>
+      <input type="text" id="q_name" placeholder="your name">
+      <input type="email" id="q_email" placeholder="your email">
+      <input type="text" id="q_socials" placeholder="socials 1">
+      <input type="text" id="q_socials2" placeholder="socials 2">
+    </div>
+
+    <!-- RESULTS -->
+    <div class="screen" data-screen="results">
+      <img src="pink.jpeg" alt="" class="results-photo">
+      <button class="btn-ghost back-link" onclick="showScreen(resultsIndex-1)">← back</button>
+      <h2>That's everything I need.</h2>
+      <p class="sub">Here's a recap — tap "edit" on anything you want to change before sending.</p>
+
+      <div class="recap-list" id="recapList"></div>
+
+      <div class="summary-box" id="summaryBox"></div>
+
+      <div class="result-actions">
+        <button class="btn-primary" onclick="copySummary()">copy summary</button>
+        <button class="btn-primary" id="emailBtn">email it to me</button>
+      </div>
+      <div class="status-msg status-ok" id="copiedMsg">copied — paste it wherever works for you ✦</div>
+      <div class="status-msg status-ok" id="sentMsg">sent straight to my inbox ✦</div>
+      <div class="status-msg status-warn" id="fallbackMsg">couldn't send automatically, so I opened your email app instead</div>
+    </div>
+
+    <div class="nav" id="navRow">
+      <span></span>
+      <button class="btn-primary" id="nextBtn" onclick="goNext()">next →</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // EmailJS config — fill these in to enable silent email delivery.
+  // Leave blank and the button falls back to mailto:.
+  // Setup: emailjs.com → add a service → create a template with {{message}} → copy keys below.
+  const EMAILJS_PUBLIC_KEY  = "";
+  const EMAILJS_SERVICE_ID  = "";
+  const EMAILJS_TEMPLATE_ID = "";
+  const DESIGNER_EMAIL = "you@youremail.com";
+
+  if (EMAILJS_PUBLIC_KEY && window.emailjs) {
+    emailjs.init(EMAILJS_PUBLIC_KEY);
+  }
+
+  const questionScreens = Array.from(document.querySelectorAll('.screen[data-screen="q"]'));
+  const allScreens = Array.from(document.querySelectorAll('.screen'));
+  const resultsIndex = allScreens.length - 1;
+  let current = 0;
+  let editMode = false;
+
+  const progressEl = document.getElementById('progress');
+  questionScreens.forEach(() => {
+    const s = document.createElement('div');
+    s.className = 'stitch';
+    progressEl.appendChild(s);
+  });
+  const stitches = Array.from(progressEl.children);
+
+  function updateProgress(){
+    const qPos = current - 1;
+    stitches.forEach((s, i) => {
+      s.classList.remove('done','current');
+      if(i < qPos) s.classList.add('done');
+      else if(i === qPos) s.classList.add('current');
+    });
+    progressEl.style.display = (current === 0 || current === 1 || current === resultsIndex) ? 'none' : 'flex';
+  }
+
+  function showScreen(idx){
+    allScreens.forEach((s,i) => s.classList.toggle('active', i === idx));
+    current = idx;
+    updateProgress();
+    const navRow = document.getElementById('navRow');
+    const nextBtn = document.getElementById('nextBtn');
+
+    if(idx === 0 || idx === 1 || idx === resultsIndex){
+      navRow.style.display = 'none';
+    } else {
+      navRow.style.display = 'flex';
+      if(editMode){
+        nextBtn.textContent = 'save & return to recap →';
+        nextBtn.onclick = returnToRecap;
+      } else {
+        nextBtn.textContent = idx === resultsIndex - 1 ? 'see recap →' : 'next →';
+        nextBtn.onclick = goNext;
+      }
+    }
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  function goTo(idx){ showScreen(idx); }
+  function goBack(){ if(current > 0) showScreen(current - 1); }
+  function goNext(){
+    if(current === resultsIndex - 1){
+      buildSummary();
+      showScreen(resultsIndex);
+      return;
+    }
+    showScreen(current + 1);
+  }
+  function jumpToEdit(key){
+    const target = questionScreens.find(s => s.dataset.key === key);
+    if(!target) return;
+    editMode = true;
+    showScreen(allScreens.indexOf(target));
+  }
+  function returnToRecap(){
+    editMode = false;
+    buildSummary();
+    showScreen(resultsIndex);
+  }
+
+  // choice interactions + "other" row wiring
+  document.querySelectorAll('.choices').forEach(group => {
+    const type = group.dataset.type;
+    const color = group.dataset.color;
+    const otherRow = group.nextElementSibling && group.nextElementSibling.classList.contains('other-row')
+      ? group.nextElementSibling : null;
+    const otherInput = otherRow ? otherRow.querySelector('input') : null;
+
+    group.querySelectorAll('.choice').forEach(btn => {
+      btn.style.setProperty('--section-color', color);
+      btn.addEventListener('click', () => {
+        if(type === 'single'){
+          group.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          if(otherInput){ otherInput.value = ''; }
+        } else {
+          btn.classList.toggle('selected');
+        }
+      });
+    });
+
+    if(otherRow){
+      otherRow.style.setProperty('--section-color', color);
+      otherInput.addEventListener('input', () => {
+        if(type === 'single' && otherInput.value.trim().length){
+          group.querySelectorAll('.choice').forEach(b => b.classList.remove('selected'));
+        }
+      });
+    }
+  });
+
+  function updateHex(inputId, hexId){
+    document.getElementById(hexId).textContent = document.getElementById(inputId).value;
+  }
+
+  function getSingle(id){
+    const el = document.getElementById(id);
+    const sel = el.querySelector('.choice.selected');
+    if(sel) return sel.querySelector('span').textContent.trim();
+    const otherRow = el.nextElementSibling;
+    if(otherRow && otherRow.classList.contains('other-row')){
+      const v = otherRow.querySelector('input').value.trim();
+      if(v.length) return v;
+    }
+    return '—';
+  }
+  function getMulti(id){
+    const el = document.getElementById(id);
+    const sels = Array.from(el.querySelectorAll('.choice.selected')).map(b => b.querySelector('span').textContent.trim());
+    const otherRow = el.nextElementSibling;
+    if(otherRow && otherRow.classList.contains('other-row')){
+      const v = otherRow.querySelector('input').value.trim();
+      if(v.length) sels.push(v);
+    }
+    return sels.length ? sels.join(', ') : '—';
+  }
+  function getVal(id){
+    const v = document.getElementById(id).value.trim();
+    return v.length ? v : '—';
+  }
+  function getColors(){
+    const unsure = document.getElementById('q_color_unsure').checked;
+    const note = getVal('q_color_note');
+    let out = '';
+    if(unsure){
+      out = "not sure — leave it to the designer";
+    } else {
+      const c1 = document.getElementById('q_color1').value;
+      const c2 = document.getElementById('q_color2').value;
+      const c3 = document.getElementById('q_color3').value;
+      out = `primary ${c1}, secondary ${c2}, accent ${c3}`;
+    }
+    if(note !== '—') out += ` (${note})`;
+    return out;
+  }
+  function getTimeline(){
+    const date = document.getElementById('q_deadline').value;
+    const note = getVal('q_deadline_note');
+    if(date) return new Date(date + 'T00:00:00').toLocaleDateString(undefined, {year:'numeric', month:'long', day:'numeric'});
+    if(note !== '—') return note;
+    return '—';
+  }
+
+  let summaryText = '';
+  let lastName = '', lastEmail = '';
+
+  function buildSummary(){
+    const name = getVal('q_name'); lastName = name;
+    const email = getVal('q_email'); lastEmail = email;
+    const bizname = getVal('q_bizname');
+    const bizdesc = getVal('q_bizdesc');
+    const logo = getSingle('q_logo');
+    const domain = getSingle('q_domain');
+    const audience = getVal('q_audience');
+    const vibe = getMulti('q_vibe');
+    const words = getMulti('q_words');
+    const colors = getColors();
+    const typography = getSingle('q_typography');
+    const motion = getSingle('q_motion');
+    const inspoLike = getVal('q_inspo_like');
+    const inspoAvoid = getVal('q_inspo_avoid');
+    const platform = getSingle('q_platform');
+    const layout = getSingle('q_layout');
+    const content = getSingle('q_content');
+    const timeline = getTimeline();
+    const extra = getVal('q_extra');
+
+    summaryText =
+`PORTFOLIO DISCOVERY QUIZ — RESULTS
+
+Name: ${name}
+Email: ${email}
+Business / brand: ${bizname}
+What they do: ${bizdesc}
+
+Logo: ${logo}
+Web address: ${domain}
+Dream visitor: ${audience}
+
+Style: ${vibe}
+Brand words: ${words}
+Colors: ${colors}
+Typography: ${typography}
+Motion: ${motion}
+Sites they love: ${inspoLike}
+Sites/styles to avoid: ${inspoAvoid}
+
+Platform preference: ${platform}
+Layout: ${layout}
+Content readiness: ${content}
+Needed by: ${timeline}
+
+Anything else: ${extra}`;
+
+    document.getElementById('summaryBox').textContent = summaryText;
+
+    renderRecap([
+      {label:'Name', value:name, key:'contact'},
+      {label:'Email', value:email, key:'contact'},
+      {label:'Business & what you do', value:`${bizname} — ${bizdesc}`, key:'basics'},
+      {label:'Logo', value:logo, key:'logo'},
+      {label:'Web address', value:domain, key:'domain'},
+      {label:'Dream visitor', value:audience, key:'audience'},
+      {label:'Style', value:vibe, key:'vibe'},
+      {label:'Brand words', value:words, key:'words'},
+      {label:'Colors', value:colors, key:'colors'},
+      {label:'Typography', value:typography, key:'typography'},
+      {label:'Motion', value:motion, key:'motion'},
+      {label:'Sites they love', value:inspoLike, key:'inspoLike'},
+      {label:'Sites to avoid', value:inspoAvoid, key:'inspoAvoid'},
+      {label:'Platform preference', value:platform, key:'platform'},
+      {label:'Layout', value:layout, key:'layout'},
+      {label:'Content readiness', value:content, key:'content'},
+      {label:'Needed by', value:timeline, key:'timeline'},
+      {label:'Anything else', value:extra, key:'extra'},
+    ]);
+  }
+
+  function renderRecap(rows){
+    const list = document.getElementById('recapList');
+    list.innerHTML = '';
+    rows.forEach(r => {
+      const row = document.createElement('div');
+      row.className = 'recap-row';
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'recap-text';
+      const label = document.createElement('span');
+      label.className = 'recap-label';
+      label.textContent = r.label;
+      const value = document.createElement('span');
+      value.className = 'recap-value';
+      value.textContent = r.value;
+      textWrap.appendChild(label);
+      textWrap.appendChild(value);
+
+      const editBtn = document.createElement('button');
+      editBtn.className = 'recap-edit';
+      editBtn.textContent = 'edit';
+      editBtn.addEventListener('click', () => jumpToEdit(r.key));
+
+      row.appendChild(textWrap);
+      row.appendChild(editBtn);
+      list.appendChild(row);
+    });
+  }
+
+  function copySummary(){
+    navigator.clipboard.writeText(summaryText).then(() => {
+      flashMsg('copiedMsg');
+    });
+  }
+
+  function mailtoFallback(){
+    const subject = encodeURIComponent(`Portfolio quiz answers — ${lastName !== '—' ? lastName : 'new client'}`);
+    const body = encodeURIComponent(summaryText);
+    window.location.href = `mailto:${DESIGNER_EMAIL}?subject=${subject}&body=${body}`;
+  }
+
+  document.getElementById('emailBtn').addEventListener('click', () => {
+    const ready = EMAILJS_PUBLIC_KEY && EMAILJS_SERVICE_ID && EMAILJS_TEMPLATE_ID && window.emailjs;
+    if(!ready){
+      mailtoFallback();
+      flashMsg('fallbackMsg');
+      return;
+    }
+    emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      message: summaryText,
+      from_name: lastName,
+      reply_to: lastEmail,
+      to_email: DESIGNER_EMAIL
+    }).then(() => {
+      flashMsg('sentMsg');
+    }).catch(() => {
+      mailtoFallback();
+      flashMsg('fallbackMsg');
+    });
+  });
+
+  function flashMsg(id){
+    ['copiedMsg','sentMsg','fallbackMsg'].forEach(m => document.getElementById(m).classList.remove('show'));
+    const el = document.getElementById(id);
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3500);
+  }
+
+  showScreen(0);
+</script>
+
+</body>
+</html>
